@@ -216,12 +216,16 @@ body.theme-dark {
   color: var(--w95-ink);
   font-size: clamp(1.1rem, 4.6vw, 1.32rem);
   font-weight: 600;
-  outline: none;
   box-shadow:
     inset 1px 1px 0 var(--w95-sh),
     inset -1px -1px 0 var(--w95-hl),
     inset 2px 2px 0 var(--w95-sh2),
     inset -2px -2px 0 var(--w95-hl2);
+}
+
+.place-input:focus-visible {
+  outline: 2px solid var(--w95-ink);
+  outline-offset: 2px;
 }
 
 .place-input::placeholder {

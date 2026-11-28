@@ -113,6 +113,10 @@ initializeTheme();
 
 searchForm.addEventListener("submit", async (event) => {
   event.preventDefault();
+  if (isComposingInput) {
+    return;
+  }
+
   if (placeInput.value.trim()) {
     placeInput.blur();
   }
@@ -121,6 +125,7 @@ searchForm.addEventListener("submit", async (event) => {
 
 placeInput.addEventListener("compositionstart", () => {
   isComposingInput = true;
+  clearSearchState();
 });
 
 placeInput.addEventListener("compositionend", () => {
@@ -129,7 +134,12 @@ placeInput.addEventListener("compositionend", () => {
 });
 
 placeInput.addEventListener("input", (event) => {
-  if (isComposingInput || event.isComposing) {
+  if (isComposingInput) {
+    return;
+  }
+
+  if (event.isComposing) {
+    clearSearchState();
     return;
   }
 
@@ -139,11 +149,7 @@ placeInput.addEventListener("input", (event) => {
 function handlePlaceInputChange() {
   const query = placeInput.value.trim();
   if (!query) {
-    cancelActiveSearch();
-    resetState();
-    clearSearchResults();
-    setSearchStatus("");
-    setSearchLoading(false);
+    clearSearchState();
     return;
   }
 
@@ -199,11 +205,8 @@ function initializeTheme() {
 async function searchPlaces(rawQuery, resultsLimit = AUTO_SEARCH_RESULTS_LIMIT) {
   const query = rawQuery.trim();
   if (!query) {
-    cancelActiveSearch();
-    resetState();
-    clearSearchResults();
+    clearSearchState();
     setSearchStatus("請輸入地點。", "error");
-    setSearchLoading(false);
     placeInput.focus();
     return;
   }
@@ -547,7 +550,7 @@ function renderSearchResults(places, query = "") {
 }
 
 function selectPlace(place) {
-  if (isSearchLoading) {
+  if (isSearchLoading || isComposingInput) {
     return;
   }
 
@@ -995,6 +998,14 @@ function resetState() {
   googleButton.disabled = true;
   amapButton.disabled = true;
   wazeButton.disabled = true;
+}
+
+function clearSearchState() {
+  cancelActiveSearch();
+  resetState();
+  clearSearchResults();
+  setSearchStatus("");
+  setSearchLoading(false);
 }
 
 function setSearchLoading(isLoading) {
