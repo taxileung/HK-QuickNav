@@ -1065,11 +1065,15 @@ function normalizeRelaxedSearchText(value) {
 }
 
 function getSearchErrorMessage(error) {
+  if (navigator.onLine === false) {
+    return "目前離線，請檢查網絡連線。";
+  }
+
   if (error?.name === "TimeoutError") {
     return "政府地圖回應太慢，請再按一次搜尋。";
   }
 
-  return "未能連接政府地圖資料，請稍後再試。";
+  return "未能取得搜尋結果，請試另一個地名或稍後再試。";
 }
 
 function announce(message) {
