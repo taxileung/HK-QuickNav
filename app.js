@@ -117,12 +117,10 @@ searchForm.addEventListener("submit", async (event) => {
     return;
   }
 
-  const query = placeInput.value.trim();
-  if (query) {
+  if (placeInput.value.trim()) {
     placeInput.blur();
-    announceAnalyticsSearch(query);
   }
-  await searchPlaces(query, MANUAL_SEARCH_RESULTS_LIMIT);
+  await searchPlaces(placeInput.value, MANUAL_SEARCH_RESULTS_LIMIT);
 });
 
 placeInput.addEventListener("compositionstart", () => {
@@ -521,7 +519,7 @@ function renderSearchResults(places, query = "") {
     button.type = "button";
     button.className = "result-button";
     button.addEventListener("click", () => {
-      selectPlace(place, query);
+      selectPlace(place);
     });
 
     name.className = "result-name";
@@ -551,7 +549,7 @@ function renderSearchResults(places, query = "") {
   searchResults.hidden = false;
 }
 
-function selectPlace(place, query = "") {
+function selectPlace(place) {
   if (isSearchLoading || isComposingInput) {
     return;
   }
@@ -570,17 +568,10 @@ function selectPlace(place, query = "") {
     setReadyDestination({ ...result, name: place.name }, `已選擇${selectedLabel}。`);
     clearSearchResults();
     setSearchStatus(`已選擇：${selectedLabel}`, "ready");
-    announceAnalyticsSearch(query, selectedLabel);
   } catch (error) {
     resetState();
     setSearchStatus("未能轉換政府地圖座標，請選擇另一個結果。", "error");
     announce("未能轉換政府地圖座標。");
-  }
-}
-
-function announceAnalyticsSearch(query, selected = "") {
-  if (query) {
-    document.dispatchEvent(new CustomEvent("quicknav:search", { detail: { query, selected } }));
   }
 }
 
