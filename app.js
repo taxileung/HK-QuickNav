@@ -6,6 +6,7 @@ const searchResults = document.querySelector("#search-results");
 const googleButton = document.querySelector("#google-button");
 const amapButton = document.querySelector("#amap-button");
 const wazeButton = document.querySelector("#waze-button");
+const videoLink = document.querySelector("#video-link");
 const themeColorMeta = document.querySelector('meta[name="theme-color"]');
 const liveRegion = document.querySelector("#live-region");
 
@@ -14,6 +15,11 @@ const isIPadOS = /Macintosh/i.test(userAgent) && navigator.maxTouchPoints > 1;
 const isIOS = /iP(hone|ad|od)/i.test(userAgent) || isIPadOS;
 const isAndroid = /Android/i.test(userAgent);
 const LOCATION_SEARCH_API_URL = "https://www.map.gov.hk/gs/api/v1.0.0/locationSearch";
+const CUSTOM_PLACE_LABEL = "（已核實位置）";
+const CUSTOM_PLACE_STATION_TERMS = ["港鐵站", "地鐵站", "的士站", "站"];
+const CUSTOM_PLACE_TAXI_PREFIXES = ["港鐵站", "地鐵站", "的士站", "港鐵", "地鐵", "站", ""];
+const CUSTOM_PLACE_TAXI_SUFFIXES = ["新界的士", "綠的"];
+const CUSTOM_PLACE_TAXI_KEYWORDS = ["新界的士", "綠的", "的士"];
 const AUTO_SEARCH_RESULTS_LIMIT = 5;
 const MANUAL_SEARCH_RESULTS_LIMIT = 10;
 const SEARCH_TIMEOUT_MS = 8000;
@@ -68,8 +74,9 @@ const VARIANT_CHAR_MAP = {
   "啓": "啟",
   "裏": "裡",
   "綫": "線",
+  "坝": "壩",
 };
-const VARIANT_CHAR_REGEX = /[㘭恆臺厦滙峯啓裏綫]/g;
+const VARIANT_CHAR_REGEX = /[㘭恆臺厦滙峯啓裏綫坝]/g;
 const LOW_PRIORITY_RESULT_PATTERNS = [
   /前稱/,
   /別稱/,
@@ -108,6 +115,7 @@ let activeSearchQuery = "";
 let activeSearchId = 0;
 let cachedSunSchedule = null;
 const searchResultsCache = new Map();
+const customPlaces = normalizeCustomPlaces(typeof CUSTOM_PLACES === "undefined" ? [] : CUSTOM_PLACES);
 
 initializeTheme();
 
@@ -211,13 +219,21 @@ async function searchPlaces(rawQuery, resultsLimit = AUTO_SEARCH_RESULTS_LIMIT) 
     return;
   }
 
+  const { high: highCustomMatches, low: lowCustomMatches } = findCustomPlaces(query);
+  const highShown = highCustomMatches.slice(0, resultsLimit);
+  const remainingAfterHigh = resultsLimit - highShown.length;
+  const lowShown = lowCustomMatches.slice(0, remainingAfterHigh);
+  const governmentLimit = remainingAfterHigh - lowShown.length;
   const cachedPlaces = getCachedSearchResults(query);
   if (cachedPlaces) {
     cancelActiveSearch();
     resetState();
     setSearchLoading(false);
     clearSearchResults();
-    displaySearchResults(cachedPlaces.slice(0, resultsLimit), query);
+    displaySearchResults(
+      [...highShown, ...cachedPlaces.slice(0, governmentLimit), ...lowShown],
+      query,
+    );
     return;
   }
 
@@ -226,7 +242,11 @@ async function searchPlaces(rawQuery, resultsLimit = AUTO_SEARCH_RESULTS_LIMIT) 
   resetState();
   setSearchLoading(true);
   clearSearchResults();
-  setSearchStatus("搜尋中...");
+  if (highShown.length) {
+    displaySearchResults(highShown, query);
+  } else {
+    setSearchStatus("搜尋中...");
+  }
 
   try {
     const allPlaces = await fetchLocationResults(query, activeSearchController.signal);
@@ -238,15 +258,23 @@ async function searchPlaces(rawQuery, resultsLimit = AUTO_SEARCH_RESULTS_LIMIT) 
       setCachedSearchResults(query, allPlaces);
     }
 
-    displaySearchResults(allPlaces.slice(0, resultsLimit), query);
+    displaySearchResults(
+      [...allPlaces.slice(0, governmentLimit), ...lowShown],
+      query,
+      highShown.length,
+    );
   } catch (error) {
     if (searchId !== activeSearchId || error?.name === "AbortError") {
       return;
     }
 
-    const errorMessage = getSearchErrorMessage(error);
-    setSearchStatus(errorMessage, "error");
-    announce(errorMessage);
+    if (lowShown.length) {
+      displaySearchResults(lowShown, query, highShown.length);
+    } else if (!highShown.length) {
+      const errorMessage = getSearchErrorMessage(error);
+      setSearchStatus(errorMessage, "error");
+      announce(errorMessage);
+    }
   } finally {
     if (searchId === activeSearchId) {
       activeSearchController = null;
@@ -256,16 +284,222 @@ async function searchPlaces(rawQuery, resultsLimit = AUTO_SEARCH_RESULTS_LIMIT) 
   }
 }
 
-function displaySearchResults(places, query = "") {
+function displaySearchResults(places, query = "", existingCount = 0) {
   if (!places.length) {
-    setSearchStatus("找不到地點，請試另一個名稱。", "error");
-    announce("找不到地點。");
+    if (!existingCount) {
+      setSearchStatus("找不到地點，請試另一個名稱。", "error");
+      announce("找不到地點。");
+    }
     return;
   }
 
-  renderSearchResults(places, query);
-  setSearchStatus(`找到 ${places.length} 個結果，請選擇。`);
-  announce(`找到 ${places.length} 個結果。`);
+  appendSearchResults(places, query);
+  const count = existingCount + places.length;
+  setSearchStatus(`找到 ${count} 個結果，請選擇。`);
+  announce(`找到 ${count} 個結果。`);
+}
+
+function normalizeCustomPlaces(places) {
+  if (!Array.isArray(places)) {
+    return [];
+  }
+
+  const normalized = [];
+  for (const item of places) {
+    const name = cleanText(item?.name);
+    const latitude = item?.latitude;
+    const longitude = item?.longitude;
+    if (!name || !isValidCoordinate(latitude, longitude)) {
+      continue;
+    }
+
+    const aliases = Array.isArray(item.aliases) ? item.aliases : [];
+    const areaAliases = Array.isArray(item.areaAliases) ? item.areaAliases : [];
+    const areas = [...new Set([item.area, ...areaAliases].map(normalizeRelaxedSearchText).filter(Boolean))]
+      .sort((first, second) => second.length - first.length);
+    const qualifierSuffixes = [...new Set((Array.isArray(item.qualifierSuffixes) ? item.qualifierSuffixes : [])
+      .map(normalizeRelaxedSearchText)
+      .filter(Boolean))]
+      .sort((first, second) => second.length - first.length);
+    const locationPrefixes = [...new Set((Array.isArray(item.locationPrefixes) ? item.locationPrefixes : [])
+      .map(normalizeRelaxedSearchText)
+      .filter(Boolean))]
+      .sort((first, second) => second.length - first.length);
+    const searchVariants = Array.isArray(item.searchVariants)
+      ? item.searchVariants
+        .filter((group) => Array.isArray(group) && group.length)
+        .map((group) => [...new Set(group.map((character) => String(character || "")).filter(Boolean))])
+        .filter((group) => group.length)
+      : [];
+    const searchTerms = [...new Set(
+      [name, ...aliases]
+        .map(normalizeRelaxedSearchText)
+        .filter(Boolean)
+        .map((term) => applySearchVariants(term, searchVariants)),
+    )];
+    normalized.push({
+      name,
+      areas,
+      bareAreaMatch: Boolean(item.bareAreaMatch),
+      qualifierSuffixes,
+      locationPrefixes,
+      searchVariants,
+      taxiOnlyPriority: Boolean(item.taxiOnlyPriority),
+      latitude,
+      longitude,
+      note: cleanText(item.note),
+      videoUrl: normalizeVideoUrl(item.videoUrl),
+      searchTerms,
+      isCustom: true,
+    });
+  }
+  return normalized;
+}
+
+function normalizeVideoUrl(value) {
+  const raw = cleanText(value);
+  if (!raw) {
+    return "";
+  }
+
+  try {
+    const parsed = new URL(raw);
+    return parsed.protocol === "https:" || parsed.protocol === "http:" ? parsed.toString() : "";
+  } catch (error) {
+    return "";
+  }
+}
+
+function findCustomPlaces(query) {
+  const baseTerm = normalizeRelaxedSearchText(query);
+  if (!baseTerm) {
+    return { high: [], low: [] };
+  }
+
+  const exact = [];
+  const highAreaMatches = [];
+  const lowAreaMatches = [];
+  for (const place of customPlaces) {
+    const term = applySearchVariants(baseTerm, place.searchVariants);
+    if (matchesCustomPlaceSearchTerm(term, place)) {
+      exact.push(place);
+      continue;
+    }
+
+    const matchPriority = matchCustomPlaceAreaRule(term, place);
+    if (matchPriority === "high") {
+      highAreaMatches.push(place);
+    } else if (matchPriority === "low") {
+      lowAreaMatches.push(place);
+    }
+  }
+  return {
+    high: [...exact, ...highAreaMatches],
+    low: lowAreaMatches,
+  };
+}
+
+function matchesCustomPlaceSearchTerm(term, place) {
+  if (place.searchTerms.includes(term)) {
+    return true;
+  }
+
+  return place.locationPrefixes.some(
+    (prefix) => term.startsWith(prefix) && place.searchTerms.includes(term.slice(prefix.length)),
+  );
+}
+
+function applySearchVariants(text, groups) {
+  if (!text || !Array.isArray(groups) || !groups.length) {
+    return text;
+  }
+
+  let result = text;
+  for (const group of groups) {
+    if (!Array.isArray(group) || group.length < 2) {
+      continue;
+    }
+
+    const canonical = group[0];
+    for (const character of group.slice(1)) {
+      if (character && character !== canonical) {
+        result = result.split(character).join(canonical);
+      }
+    }
+  }
+
+  return result;
+}
+
+function stripLeadingAreaKeys(term, keys) {
+  let rest = term;
+  let stripped = false;
+  let changed = true;
+  while (rest && changed) {
+    changed = false;
+    for (const key of keys) {
+      if (key && rest.startsWith(key)) {
+        rest = rest.slice(key.length);
+        stripped = true;
+        changed = true;
+        break;
+      }
+    }
+  }
+
+  return stripped ? rest : null;
+}
+
+function matchesQualifierSuffix(text, suffixes) {
+  return suffixes.some((suffix) => text === suffix || (!suffix.endsWith("站") && text === `${suffix}站`));
+}
+
+function matchCustomPlaceAreaRule(term, place) {
+  if (place.bareAreaMatch || place.qualifierSuffixes.length) {
+    const rest = stripLeadingAreaKeys(term, place.areas);
+    if (rest === null) {
+      return null;
+    }
+
+    if (rest === "") {
+      return place.bareAreaMatch ? "high" : null;
+    }
+
+    return matchesQualifierSuffix(rest, place.qualifierSuffixes) ? "high" : null;
+  }
+
+  const matchedArea = place.areas.find((area) => term.startsWith(area));
+  if (!matchedArea) {
+    return null;
+  }
+
+  const afterArea = term.slice(matchedArea.length);
+  if (place.taxiOnlyPriority) {
+    if (!afterArea) {
+      return "low";
+    }
+
+    return matchesCustomPlaceTaxiSuffix(afterArea, CUSTOM_PLACE_TAXI_KEYWORDS) ? "high" : null;
+  }
+
+  if (CUSTOM_PLACE_STATION_TERMS.includes(afterArea)) {
+    return "high";
+  }
+
+  const matchesTaxi = CUSTOM_PLACE_TAXI_PREFIXES.some(
+    (prefix) => afterArea.startsWith(prefix) && matchesCustomPlaceTaxiSuffix(afterArea.slice(prefix.length)),
+  );
+  return matchesTaxi ? "high" : null;
+}
+
+function matchesCustomPlaceTaxiSuffix(text, suffixes = CUSTOM_PLACE_TAXI_SUFFIXES) {
+  const taxiSuffix = suffixes.find((suffix) => text.startsWith(suffix));
+  if (!taxiSuffix) {
+    return false;
+  }
+
+  const tail = text.slice(taxiSuffix.length);
+  return tail === "" || tail === "站";
 }
 
 function getSearchCacheKey(query) {
@@ -504,9 +738,8 @@ function formatSelectedPlaceLabel(place) {
   return place.name;
 }
 
-function renderSearchResults(places, query = "") {
+function appendSearchResults(places, query) {
   const showEnglishName = isEnglishQuery(query);
-  searchResults.textContent = "";
 
   places.forEach((place) => {
     const button = document.createElement("button");
@@ -526,6 +759,14 @@ function renderSearchResults(places, query = "") {
     name.textContent = place.name;
     button.append(name);
 
+    if (place.isCustom) {
+      const source = document.createElement("span");
+      source.className = "result-source";
+      source.textContent = CUSTOM_PLACE_LABEL;
+      button.append(source);
+      ariaParts.push(CUSTOM_PLACE_LABEL);
+    }
+
     if (shouldShowEnglishSubtitle) {
       const nameEN = document.createElement("span");
       nameEN.className = "result-name-en";
@@ -534,12 +775,13 @@ function renderSearchResults(places, query = "") {
       ariaParts.push(place.nameEN);
     }
 
-    if (place.address) {
+    const details = place.isCustom ? place.note : place.address;
+    if (details) {
       const address = document.createElement("span");
       address.className = "result-address";
-      address.textContent = place.address;
+      address.textContent = details;
       button.append(address);
-      ariaParts.push(place.address);
+      ariaParts.push(details);
     }
 
     button.setAttribute("aria-label", ariaParts.join("，"));
@@ -550,28 +792,33 @@ function renderSearchResults(places, query = "") {
 }
 
 function selectPlace(place) {
-  if (isSearchLoading || isComposingInput) {
+  if (isComposingInput || (isSearchLoading && !place.isCustom)) {
     return;
   }
 
   cancelActiveSearch();
+  setSearchLoading(false);
   placeInput.blur();
 
   try {
-    const coordinates = transformHKGridToWGS84(place.x, place.y);
+    const coordinates = place.isCustom ? place : transformHKGridToWGS84(place.x, place.y);
     const result = buildSuccessResult(coordinates.latitude, coordinates.longitude);
     if (!result.ok) {
       throw new Error(result.message);
     }
 
     const selectedLabel = formatSelectedPlaceLabel(place);
-    setReadyDestination({ ...result, name: place.name }, `已選擇${selectedLabel}。`);
+    setReadyDestination(
+      { ...result, name: place.name, videoUrl: place.videoUrl || "" },
+      `已選擇${selectedLabel}。`,
+    );
     clearSearchResults();
     setSearchStatus(`已選擇：${selectedLabel}`, "ready");
   } catch (error) {
     resetState();
-    setSearchStatus("未能轉換政府地圖座標，請選擇另一個結果。", "error");
-    announce("未能轉換政府地圖座標。");
+    const message = place.isCustom ? "作者地點座標無效" : "未能轉換政府地圖座標";
+    setSearchStatus(`${message}，請選擇另一個結果。`, "error");
+    announce(`${message}。`);
   }
 }
 
@@ -990,6 +1237,7 @@ function setReadyDestination(destination, announcement) {
   googleButton.disabled = false;
   amapButton.disabled = false;
   wazeButton.disabled = false;
+  updateVideoLink(destination.videoUrl);
   announce(announcement);
 }
 
@@ -998,6 +1246,21 @@ function resetState() {
   googleButton.disabled = true;
   amapButton.disabled = true;
   wazeButton.disabled = true;
+  updateVideoLink("");
+}
+
+function updateVideoLink(videoUrl) {
+  if (!videoLink) {
+    return;
+  }
+
+  if (videoUrl) {
+    videoLink.href = videoUrl;
+    videoLink.hidden = false;
+  } else {
+    videoLink.removeAttribute("href");
+    videoLink.hidden = true;
+  }
 }
 
 function clearSearchState() {
