@@ -14,6 +14,7 @@ const userAgent = navigator.userAgent;
 const isIPadOS = /Macintosh/i.test(userAgent) && navigator.maxTouchPoints > 1;
 const isIOS = /iP(hone|ad|od)/i.test(userAgent) || isIPadOS;
 const isAndroid = /Android/i.test(userAgent);
+const isDesktop = !isIOS && !isAndroid && !/Mobile/i.test(userAgent);
 const LOCATION_SEARCH_API_URL = "https://www.map.gov.hk/gs/api/v1.0.0/locationSearch";
 const CUSTOM_PLACE_LABEL = "（已核實位置）";
 const CUSTOM_PLACE_STATION_TERMS = ["港鐵站", "地鐵站", "的士站", "站"];
@@ -351,6 +352,7 @@ function normalizeCustomPlaces(places) {
       videoUrl: normalizeVideoUrl(item.videoUrl),
       searchTerms,
       isCustom: true,
+      showVerifiedLabel: !item.hideVerifiedLabel,
     });
   }
   return normalized;
@@ -759,7 +761,7 @@ function appendSearchResults(places, query) {
     name.textContent = place.name;
     button.append(name);
 
-    if (place.isCustom) {
+    if (place.isCustom && place.showVerifiedLabel) {
       const source = document.createElement("span");
       source.className = "result-source";
       source.textContent = CUSTOM_PLACE_LABEL;
@@ -816,7 +818,7 @@ function selectPlace(place) {
     setSearchStatus(`已選擇：${selectedLabel}`, "ready");
   } catch (error) {
     resetState();
-    const message = place.isCustom ? "作者地點座標無效" : "未能轉換政府地圖座標";
+    const message = place.isCustom ? "作者地點座標無效" : "未能轉換地點座標";
     setSearchStatus(`${message}，請選擇另一個結果。`, "error");
     announce(`${message}。`);
   }
@@ -1051,12 +1053,25 @@ function openAmapNavigation(destination) {
   openWithFallback(appUrl, fallbackUrl);
 }
 
+function openInNewTab(url) {
+  window.open(url, "_blank", "noopener,noreferrer");
+}
+
 function openWazeNavigation(destination) {
-  window.location.href = buildWazeUrl(destination.latitudeText, destination.longitudeText);
+  const url = buildWazeUrl(destination.latitudeText, destination.longitudeText);
+  if (isDesktop) {
+    openInNewTab(url);
+    return;
+  }
+  window.location.href = url;
 }
 
 function openWithFallback(appUrl, fallbackUrl) {
   if (appUrl === fallbackUrl) {
+    if (isDesktop) {
+      openInNewTab(fallbackUrl);
+      return;
+    }
     window.location.href = fallbackUrl;
     return;
   }
@@ -1113,7 +1128,7 @@ function applyTheme(mode) {
   document.body.classList.toggle("theme-dark", isDark);
 
   if (themeColorMeta) {
-    themeColorMeta.setAttribute("content", isDark ? "#000000" : "#ffffff");
+    themeColorMeta.setAttribute("content", isDark ? "#000000" : "#e8ecf2");
   }
 }
 
@@ -1333,7 +1348,7 @@ function getSearchErrorMessage(error) {
   }
 
   if (error?.name === "TimeoutError") {
-    return "政府地圖回應太慢，請再按一次搜尋。";
+    return "搜尋回應太慢，請再按一次搜尋。";
   }
 
   return "未能取得搜尋結果，請試另一個地名或稍後再試。";
@@ -1345,3 +1360,16 @@ function announce(message) {
     liveRegion.textContent = message;
   });
 }
+
+window.HKQuickNav = {
+  CUSTOM_PLACE_LABEL,
+  getReadyDestination: () => readyDestination,
+  setReadyDestination,
+  resetState,
+  buildSuccessResult,
+  isValidCoordinate,
+  normalizeVideoUrl,
+  cleanText,
+  normalizeRelaxedSearchText,
+  announce,
+};

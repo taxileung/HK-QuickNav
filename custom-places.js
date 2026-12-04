@@ -6,7 +6,8 @@ const CUSTOM_PLACES = [
     aliases: ["坑口站", "坑口地鐵站", "坑口港鐵站"],
     latitude: 22.3156252,
     longitude: 114.2653546,
-    note: "名成街"
+    note: "名成街",
+    hideVerifiedLabel: true
   },
   {
     name: "荃灣地鐵綠的站",
@@ -14,7 +15,8 @@ const CUSTOM_PLACES = [
     aliases: ["荃灣站", "荃灣地鐵站", "荃灣港鐵站"],
     latitude: 22.3725620,
     longitude: 114.1192254,
-    note: "西樓角路"
+    note: "西樓角路",
+    hideVerifiedLabel: true
   },
   {
     name: "順利邨綠的站",
@@ -25,7 +27,8 @@ const CUSTOM_PLACES = [
     latitude: 22.3312537,
     longitude: 114.2267076,
     note: "利安道",
-    videoUrl: "https://youtu.be/HGFBBeOAgSs?si=qAJXDhtD1XWXnpv9"
+    videoUrl: "https://youtu.be/HGFBBeOAgSs?si=qAJXDhtD1XWXnpv9",
+    hideVerifiedLabel: true
   },
   {
     name: "北港舊村",
@@ -52,7 +55,8 @@ const CUSTOM_PLACES = [
     qualifierSuffixes: ["的士站", "的士", "涼亭", "公廁", "廁所"],
     latitude: 22.3655038,
     longitude: 114.3739465,
-    note: "萬宜水庫東壩"
+    note: "萬宜水庫東壩",
+    hideVerifiedLabel: true
   },
   {
     name: "白腊村",

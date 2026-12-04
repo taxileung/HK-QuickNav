@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#ffffff">
+  <meta name="theme-color" content="#e8ecf2">
   <meta name="application-name" content="HK QuickNav">
   <meta name="apple-mobile-web-app-title" content="HK QuickNav">
   <title>HK QuickNav</title>
@@ -44,7 +44,7 @@
         var isDark = now.mins < toMins(jRise) || now.mins >= toMins(jSet);
         document.documentElement.classList.toggle("theme-dark", isDark);
         var meta = document.querySelector('meta[name="theme-color"]');
-        if (meta) meta.setAttribute("content", isDark ? "#000000" : "#ffffff");
+        if (meta) meta.setAttribute("content", isDark ? "#000000" : "#e8ecf2");
       } catch (e) {}
     })();
   </script>
@@ -54,27 +54,60 @@
   <main class="app-shell">
     <section class="button-stack win95-window" aria-label="HK QuickNav">
       <header class="win95-titlebar">
-        <div class="win95-title-left">
-          <span class="win95-badge" aria-hidden="true">N</span>
-          <span class="win95-title">HK QuickNav</span>
-        </div>
-        <div class="win95-controls" aria-hidden="true">
-          <span class="win95-ctrl">_</span>
-          <span class="win95-ctrl">□</span>
-          <span class="win95-ctrl">×</span>
-        </div>
+        <span class="app-title win95-title">HK QuickNav</span>
       </header>
 
       <div class="win95-body">
-        <form id="search-form" class="search-form" role="search" aria-label="搜尋香港地點">
-          <label class="sr-only" for="place-input">輸入地點</label>
-          <div class="search-box">
-            <input id="place-input" class="place-input" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="60" placeholder="輸入地點">
-            <button id="search-button" class="action-button search-button" type="submit">搜尋</button>
+        <div class="win95-tabs" role="tablist" aria-label="功能切換">
+          <button id="tab-search" class="action-button win95-tab is-active" type="button" role="tab" aria-selected="true" aria-controls="panel-search">地點搜尋</button>
+          <button id="tab-stands" class="action-button win95-tab" type="button" role="tab" aria-selected="false" aria-controls="panel-stands" tabindex="-1">附近的士站</button>
+        </div>
+
+        <div id="panel-search" class="tab-panel" role="tabpanel" aria-labelledby="tab-search">
+          <form id="search-form" class="search-form" role="search" aria-label="搜尋香港地點">
+            <label class="sr-only" for="place-input">輸入地點</label>
+            <div class="search-box">
+              <input id="place-input" class="place-input" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="60" placeholder="輸入地點">
+              <button id="search-button" class="action-button search-button" type="submit">搜尋</button>
+            </div>
+            <p id="search-status" class="search-status" aria-live="polite" hidden></p>
+            <div id="search-results" class="search-results" hidden></div>
+          </form>
+        </div>
+
+        <div id="panel-stands" class="tab-panel" role="tabpanel" aria-labelledby="tab-stands" hidden>
+          <div class="controls-stack">
+            <div class="taxi-color-row" role="group" aria-label="選擇的士顏色">
+              <button class="action-button taxi-color-button is-active" type="button" data-taxi-color="red" aria-pressed="true">
+                <span class="taxi-dot is-red" aria-hidden="true"></span>
+                <span>紅的</span>
+              </button>
+              <button class="action-button taxi-color-button" type="button" data-taxi-color="green" aria-pressed="false">
+                <span class="taxi-dot is-green" aria-hidden="true"></span>
+                <span>綠的</span>
+              </button>
+              <button class="action-button taxi-color-button" type="button" data-taxi-color="blue" aria-pressed="false">
+                <span class="taxi-dot is-blue" aria-hidden="true"></span>
+                <span>藍的</span>
+              </button>
+            </div>
+
+            <div class="stands-toolbar">
+              <button id="stands-locate-button" class="action-button stands-locate-button" type="button">定位更新</button>
+              <button id="stands-cross-toggle" class="action-button stands-cross-toggle" type="button" aria-pressed="false">只看過海</button>
+            </div>
+
+            <label class="sr-only" for="stands-query-input">搜尋的士站或街名</label>
+            <input id="stands-query-input" class="stands-query-input" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="40" placeholder="搜尋的士站或街名">
           </div>
-          <p id="search-status" class="search-status" aria-live="polite" hidden></p>
-          <div id="search-results" class="search-results" hidden></div>
-        </form>
+
+          <p id="stands-status" class="quiet-notice" aria-live="polite" hidden></p>
+
+          <div id="stands-list" class="stands-list" hidden>
+            <div id="stands-rows" role="list"></div>
+            <button id="stands-more-button" class="action-button more-strip" type="button" hidden>顯示更多</button>
+          </div>
+        </div>
 
         <div class="map-row">
           <button id="waze-button" class="action-button maps-button waze-button" type="button" aria-label="使用 Waze 導航" disabled>
@@ -101,6 +134,9 @@
   </main>
 
   <script src="./custom-places.js"></script>
+  <script src="./taxi-stands.js"></script>
+  <script src="./stand-marks.js"></script>
   <script src="./app.js"></script>
+  <script src="./taxi-stands-app.js"></script>
 </body>
 </html>
