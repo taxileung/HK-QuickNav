@@ -212,113 +212,202 @@
     renderStandsView();
   });
 
+  function isValidHkCoord(lat, lng) {
+    return (
+      Number.isFinite(lat) &&
+      Number.isFinite(lng) &&
+      lat >= 22.1 &&
+      lat <= 22.6 &&
+      lng >= 113.8 &&
+      lng <= 114.5
+    );
+  }
+
+  function normalizeAliases(rawAliases) {
+    const source = Array.isArray(rawAliases)
+      ? rawAliases
+      : typeof rawAliases === "string"
+        ? rawAliases.split(/[,，、/]+/)
+        : [];
+    const seen = new Set();
+    const result = [];
+    for (const item of source) {
+      const text = nav.cleanText(item);
+      if (text && !seen.has(text)) {
+        seen.add(text);
+        result.push(text);
+      }
+    }
+    return result;
+  }
+
   function normalizeStandMark(entry) {
     if (typeof entry === "string") {
-      return { status: "dead", note: nav.cleanText(entry) };
+      return { status: "dead", note: nav.cleanText(entry), aliases: [], lat: null, lng: null };
     }
     if (!entry || typeof entry !== "object") {
       return null;
     }
     const note = nav.cleanText(entry.note);
-    if (entry.status === "dead" || entry.status === "missing") {
-      return { status: entry.status, note };
+    const aliases = normalizeAliases(entry.aliases);
+    const latNum = entry.lat === undefined || entry.lat === null ? NaN : Number(entry.lat);
+    const lngNum = entry.lng === undefined || entry.lng === null ? NaN : Number(entry.lng);
+    const hasCoords = isValidHkCoord(latNum, lngNum);
+    const lat = hasCoords ? latNum : null;
+    const lng = hasCoords ? lngNum : null;
+
+    if (
+      entry.status === "dead" ||
+      entry.status === "dead_red" ||
+      entry.status === "dead_green" ||
+      entry.status === "missing"
+    ) {
+      return { status: entry.status, note, aliases, lat, lng };
     }
-    if ((entry.status === "normal" || !entry.status) && note) {
-      return { status: "normal", note };
+    if ((entry.status === "normal" || !entry.status) && (note || aliases.length || hasCoords)) {
+      return { status: "normal", note, aliases, lat, lng };
     }
     return null;
+  }
+
+  function pushStandRecord(item, mark, customMap, seenIds, list) {
+    const id = Number(item?.id);
+    const name = nav.cleanText(item?.n);
+    const district = nav.cleanText(item?.d);
+    const type = nav.cleanText(item?.t);
+    const typeLabel = STAND_TYPE_LABELS[type];
+    if (!Number.isInteger(id) || id <= 0 || seenIds.has(id) || !name || !district || !typeLabel) {
+      return;
+    }
+
+    if (mark?.status === "missing") {
+      seenIds.add(id);
+      return;
+    }
+
+    let lat = Number(item?.lat);
+    let lng = Number(item?.lng);
+    let verified = false;
+    let videoUrl = "";
+    const linkedSearchTerms = [];
+
+    const linkedName = VERIFIED_STAND_CUSTOM_LINKS[id];
+    const linkedPlace = linkedName ? customMap.get(nav.cleanText(linkedName)) : null;
+    if (linkedPlace && nav.isValidCoordinate(linkedPlace.latitude, linkedPlace.longitude)) {
+      lat = linkedPlace.latitude;
+      lng = linkedPlace.longitude;
+      verified = true;
+      videoUrl = nav.normalizeVideoUrl(linkedPlace.videoUrl);
+      linkedSearchTerms.push(
+        linkedPlace.name,
+        ...(Array.isArray(linkedPlace.aliases) ? linkedPlace.aliases : []),
+        linkedPlace.note,
+      );
+    }
+
+    if (mark && mark.lat !== null && mark.lng !== null && isValidHkCoord(mark.lat, mark.lng)) {
+      lat = mark.lat;
+      lng = mark.lng;
+    }
+
+    if (!nav.isValidCoordinate(lat, lng)) {
+      return;
+    }
+
+    seenIds.add(id);
+    const region = nav.cleanText(item?.r);
+    const regionLabel = REGION_LABELS[region] || "";
+    const crossRegionLabel = CROSS_HARBOUR_TYPES.has(type) && (region === "H" || region === "K") ? regionLabel : "";
+    const nameEn = nav.cleanText(item?.e);
+    const hours = nav.cleanText(item?.h);
+    const shortHours = SHORT_HOURS_MAP[hours] || hours;
+
+    let deadStatus = "";
+    if (mark?.status === "dead") {
+      deadStatus = "dead";
+    } else if (mark?.status === "dead_red") {
+      deadStatus = type === "both" ? "dead_red" : "dead";
+    } else if (mark?.status === "dead_green") {
+      deadStatus = type === "both" ? "dead_green" : "dead";
+    }
+
+    const deadSearchTerms =
+      deadStatus === "dead_red"
+        ? "死站 紅的死站 紅死站"
+        : deadStatus === "dead_green"
+          ? "死站 綠的死站 綠死站"
+          : deadStatus === "dead"
+            ? "死站"
+            : "";
+
+    const standNote = mark?.note || "";
+    const aliases = mark?.aliases || [];
+
+    list.push({
+      id,
+      region,
+      regionLabel,
+      crossRegionLabel,
+      district,
+      name,
+      nameEn,
+      type,
+      typeLabel,
+      lat,
+      lng,
+      hours,
+      shortHours,
+      verified,
+      videoUrl,
+      deadStatus,
+      isDead: Boolean(deadStatus),
+      standNote,
+      aliases,
+      searchNorm: nav.normalizeRelaxedSearchText(
+        [
+          name,
+          nameEn,
+          regionLabel,
+          district,
+          typeLabel,
+          hours,
+          shortHours,
+          deadSearchTerms,
+          standNote,
+          ...aliases,
+          ...linkedSearchTerms,
+        ]
+          .map(nav.cleanText)
+          .filter(Boolean)
+          .join(" "),
+      ),
+    });
   }
 
   function buildNormalizedStands() {
     const rawStands = typeof TAXI_STANDS !== "undefined" && Array.isArray(TAXI_STANDS) ? TAXI_STANDS : [];
     const rawMarks = typeof STAND_MARKS !== "undefined" && STAND_MARKS && typeof STAND_MARKS === "object" ? STAND_MARKS : {};
+    const rawCustomStands =
+      typeof CUSTOM_TAXI_STANDS !== "undefined" && Array.isArray(CUSTOM_TAXI_STANDS) ? CUSTOM_TAXI_STANDS : [];
     const customMap = buildCustomPlaceNameMap();
+    const seenIds = new Set();
     const list = [];
 
     for (const item of rawStands) {
       const id = Number(item?.id);
-      const name = nav.cleanText(item?.n);
-      const district = nav.cleanText(item?.d);
-      const type = nav.cleanText(item?.t);
-      const typeLabel = STAND_TYPE_LABELS[type];
-      if (!Number.isInteger(id) || !name || !district || !typeLabel) {
-        continue;
-      }
+      const mark = Number.isInteger(id) && Object.prototype.hasOwnProperty.call(rawMarks, id)
+        ? normalizeStandMark(rawMarks[id])
+        : null;
+      pushStandRecord(item, mark, customMap, seenIds, list);
+    }
 
-      const mark = Object.prototype.hasOwnProperty.call(rawMarks, id) ? normalizeStandMark(rawMarks[id]) : null;
-      if (mark?.status === "missing") {
-        continue;
-      }
-
-      let lat = Number(item?.lat);
-      let lng = Number(item?.lng);
-      let verified = false;
-      let videoUrl = "";
-      const linkedSearchTerms = [];
-
-      const linkedName = VERIFIED_STAND_CUSTOM_LINKS[id];
-      const linkedPlace = linkedName ? customMap.get(nav.cleanText(linkedName)) : null;
-      if (linkedPlace && nav.isValidCoordinate(linkedPlace.latitude, linkedPlace.longitude)) {
-        lat = linkedPlace.latitude;
-        lng = linkedPlace.longitude;
-        verified = true;
-        videoUrl = nav.normalizeVideoUrl(linkedPlace.videoUrl);
-        linkedSearchTerms.push(
-          linkedPlace.name,
-          ...(Array.isArray(linkedPlace.aliases) ? linkedPlace.aliases : []),
-          linkedPlace.note,
-        );
-      }
-
-      if (!nav.isValidCoordinate(lat, lng)) {
-        continue;
-      }
-
-      const region = nav.cleanText(item?.r);
-      const regionLabel = REGION_LABELS[region] || "";
-      const crossRegionLabel = CROSS_HARBOUR_TYPES.has(type) && (region === "H" || region === "K") ? regionLabel : "";
-      const nameEn = nav.cleanText(item?.e);
-      const hours = nav.cleanText(item?.h);
-      const shortHours = SHORT_HOURS_MAP[hours] || hours;
-      const isDead = mark?.status === "dead";
-      const standNote = mark?.note || "";
-
-      list.push({
-        id,
-        region,
-        regionLabel,
-        crossRegionLabel,
-        district,
-        name,
-        nameEn,
-        type,
-        typeLabel,
-        lat,
-        lng,
-        hours,
-        shortHours,
-        verified,
-        videoUrl,
-        isDead,
-        standNote,
-        searchNorm: nav.normalizeRelaxedSearchText(
-          [
-            name,
-            nameEn,
-            regionLabel,
-            district,
-            typeLabel,
-            hours,
-            shortHours,
-            isDead ? "死站" : "",
-            standNote,
-            ...linkedSearchTerms,
-          ]
-            .map(nav.cleanText)
-            .filter(Boolean)
-            .join(" "),
-        ),
-      });
+    for (const item of rawCustomStands) {
+      const id = Number(item?.id);
+      const inlineMark = normalizeStandMark(item);
+      const overrideMark = Number.isInteger(id) && Object.prototype.hasOwnProperty.call(rawMarks, id)
+        ? normalizeStandMark(rawMarks[id])
+        : null;
+      pushStandRecord(item, overrideMark || inlineMark, customMap, seenIds, list);
     }
 
     return list;
@@ -1294,7 +1383,11 @@
       if (isSelected) {
         button.classList.add("is-selected");
       }
-      if (stand.isDead) {
+      const isDeadForColor =
+        stand.deadStatus === "dead" ||
+        (stand.deadStatus === "dead_red" && taxiColor === "red") ||
+        (stand.deadStatus === "dead_green" && taxiColor === "green");
+      if (isDeadForColor) {
         button.classList.add("is-dead");
       }
       button.setAttribute("aria-pressed", isSelected ? "true" : "false");
@@ -1324,12 +1417,24 @@
         ariaParts.push(specialMark.text);
       }
 
-      if (stand.isDead) {
+      if (stand.deadStatus) {
         const deadSpan = document.createElement("span");
-        deadSpan.className = "stand-mark is-dead";
-        deadSpan.textContent = "死站";
+        const deadClass =
+          stand.deadStatus === "dead_red"
+            ? "stand-mark is-dead is-dead-red"
+            : stand.deadStatus === "dead_green"
+              ? "stand-mark is-dead is-dead-green"
+              : "stand-mark is-dead";
+        const deadLabel =
+          stand.deadStatus === "dead_red"
+            ? "紅的死站"
+            : stand.deadStatus === "dead_green"
+              ? "綠的死站"
+              : "死站";
+        deadSpan.className = deadClass;
+        deadSpan.textContent = deadLabel;
         titleLine.append(deadSpan);
-        ariaParts.push("死站");
+        ariaParts.push(deadLabel);
       }
 
       left.append(titleLine);

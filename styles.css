@@ -186,6 +186,7 @@ body.theme-dark {
 .maps-button,
 .video-link,
 .win95-tab,
+.open-map-button,
 .taxi-color-button,
 .stands-locate-button,
 .stands-cross-toggle,
@@ -219,6 +220,13 @@ body.theme-dark {
 }
 
 /* ==================== Tabs ==================== */
+.top-nav-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
+  align-items: stretch;
+}
+
 .win95-tabs {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -245,6 +253,24 @@ body.theme-dark {
   background: var(--select-bg);
   color: var(--select-ink);
   font-weight: 700;
+}
+
+.open-map-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 6px 11px;
+  background: var(--btn-bg);
+  color: var(--ink);
+  font-size: 0.88rem;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.open-map-button:hover {
+  background: var(--btn-hover);
 }
 
 .tab-panel {
@@ -639,6 +665,32 @@ body.theme-dark .taxi-color-button.is-active {
   font-size: 0.73rem;
 }
 
+.stand-mark.is-dead-red {
+  border-color: var(--taxi-red);
+  border-left-color: var(--taxi-red);
+  background: rgba(204, 27, 27, 0.12);
+  color: var(--taxi-red);
+}
+
+.stand-mark.is-dead-green {
+  border-color: var(--taxi-green);
+  border-left-color: var(--taxi-green);
+  background: rgba(10, 135, 57, 0.12);
+  color: var(--taxi-green);
+}
+
+html.theme-dark .stand-mark.is-dead-red,
+body.theme-dark .stand-mark.is-dead-red {
+  background: rgba(255, 82, 82, 0.2);
+  color: #ffb4b4;
+}
+
+html.theme-dark .stand-mark.is-dead-green,
+body.theme-dark .stand-mark.is-dead-green {
+  background: rgba(31, 232, 109, 0.2);
+  color: #a8ffca;
+}
+
 .stand-row.is-selected .stand-mark.is-cross,
 .stand-row.is-selected .stand-mark.is-urban_cross {
   border-left-color: #e0b0ff;
@@ -657,6 +709,14 @@ body.theme-dark .taxi-color-button.is-active {
   border-color: rgba(255, 255, 255, 0.75);
   background: rgba(255, 255, 255, 0.16);
   color: #ffffff;
+}
+
+.stand-row.is-selected .stand-mark.is-dead-red {
+  border-left-color: #ff7b7b;
+}
+
+.stand-row.is-selected .stand-mark.is-dead-green {
+  border-left-color: #4aff91;
 }
 
 .stand-sub {

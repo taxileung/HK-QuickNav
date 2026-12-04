@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>的士站地圖 - HK QuickNav</title>
+  <meta name="theme-color" content="#e8ecf2">
+  <script>
+    (() => {
+      const DEG_TO_RAD = Math.PI / 180;
+      const RAD_TO_DEG = 180 / Math.PI;
+      const HK_LAT = 22.3193;
+      const HK_LNG = 114.1694;
+      function getHKParts(date) {
+        const parts = new Intl.DateTimeFormat("en-CA", {
+          timeZone: "Asia/Hong_Kong",
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit",
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+          hourCycle: "h23",
+        }).formatToParts(date);
+        const v = {};
+        for (const p of parts) {
+          if (p.type !== "literal") v[p.type] = Number(p.value);
+        }
+        return v;
+      }
+      function sunMinutes(p, isSunset) {
+        const doy = Math.floor((Date.UTC(p.year, p.month - 1, p.day) - Date.UTC(p.year, 0, 0)) / 86400000);
+        const lngH = HK_LNG / 15;
+        const t = doy + ((isSunset ? 18 : 6) - lngH) / 24;
+        const m = (0.9856 * t) - 3.289;
+        const l = ((m + (1.916 * Math.sin(m * DEG_TO_RAD)) + (0.02 * Math.sin(2 * m * DEG_TO_RAD)) + 282.634) + 360) % 360;
+        let ra = Math.atan(0.91764 * Math.tan(l * DEG_TO_RAD)) * RAD_TO_DEG;
+        ra = ((ra % 360) + 360) % 360;
+        ra = (ra + Math.floor(l / 90) * 90 - Math.floor(ra / 90) * 90) / 15;
+        const sinDec = 0.39782 * Math.sin(l * DEG_TO_RAD);
+        const cosDec = Math.cos(Math.asin(sinDec));
+        const cosH = (Math.cos(90.833 * DEG_TO_RAD) - sinDec * Math.sin(HK_LAT * DEG_TO_RAD)) / (cosDec * Math.cos(HK_LAT * DEG_TO_RAD));
+        if (cosH > 1) return isSunset ? 0 : 1440;
+        if (cosH < -1) return isSunset ? 1440 : 0;
+        let h = Math.acos(cosH) * RAD_TO_DEG;
+        h = (isSunset ? h : 360 - h) / 15;
+        const ut = (((h + ra - (0.06571 * t) - 6.622 - lngH) % 24) + 24) % 24;
+        return ((ut + 8) % 24) * 60;
+      }
+      const p = getHKParts(new Date());
+      const now = p.hour * 60 + p.minute + p.second / 60;
+      const isDark = now < sunMinutes(p, false) || now >= sunMinutes(p, true);
+      document.documentElement.classList.toggle("theme-dark", isDark);
+      const meta = document.querySelector('meta[name="theme-color"]');
+      if (meta) meta.setAttribute("content", isDark ? "#000000" : "#e8ecf2");
+    })();
+  </script>
+  <style>
+    :root {
+      color-scheme: light;
+      --page-bg: #e8ecf2;
+      --win-bg: #cfd6e0;
+      --win-border: #4e5869;
+      --title-bg: #223c73;
+      --title-ink: #f6f9ff;
+      --well-bg: #fafcff;
+      --ink: #141a24;
+      --muted: #566277;
+      --hairline: #7b869a;
+      --row-divider: #e1e7f0;
+      --row-hover: #eef3fc;
+      --select-bg: #224791;
+      --select-ink: #ffffff;
+      --btn-bg: #e2e7f0;
+      --btn-hover: #d8dfeb;
+      --tile-ready: #ebf0f7;
+      --taxi-red: #cc1b1b;
+      --taxi-green: #0a8739;
+      --taxi-blue: #0b58bd;
+      --taxi-cross: #7c2ae8;
+      --taxi-cross-bg: rgba(124, 42, 232, 0.12);
+      --taxi-cross-ink: #4b1594;
+      --taxi-both-bg: rgba(20, 26, 36, 0.08);
+      --taxi-dead: #5f6672;
+      --taxi-dead-bg: rgba(95, 102, 114, 0.16);
+      --taxi-dead-ink: #2b3038;
+      --sheet-shadow: 0 -4px 20px rgba(0, 0, 0, 0.2);
+    }
+
+    html.theme-dark {
+      color-scheme: dark;
+      --page-bg: #000000;
+      --win-bg: #11151d;
+      --win-border: #3a465e;
+      --title-bg: #172748;
+      --title-ink: #edf3ff;
+      --well-bg: #06080d;
+      --ink: #eef3ff;
+      --muted: #8f9db8;
+      --hairline: #344159;
+      --row-divider: #1a2130;
+      --row-hover: #142036;
+      --select-bg: #214b9e;
+      --select-ink: #ffffff;
+      --btn-bg: #171d29;
+      --btn-hover: #1e2636;
+      --tile-ready: #172030;
+      --taxi-red: #ff5252;
+      --taxi-green: #1fe86d;
+      --taxi-blue: #4db2ff;
+      --taxi-cross: #c084fc;
+      --taxi-cross-bg: rgba(192, 132, 252, 0.2);
+      --taxi-cross-ink: #f0e0ff;
+      --taxi-both-bg: rgba(255, 255, 255, 0.12);
+      --taxi-dead: #949ba8;
+      --taxi-dead-bg: rgba(148, 155, 168, 0.22);
+      --taxi-dead-ink: #e2e6ed;
+      --sheet-shadow: 0 -4px 24px rgba(0, 0, 0, 0.7);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      background: var(--page-bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang TC", "Noto Sans TC", sans-serif;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    .map-shell {
+      display: grid;
+      grid-template-rows: auto auto 1fr;
+      height: 100vh;
+      height: 100dvh;
+      width: 100%;
+    }
+
+    .map-header {
+      background: var(--title-bg);
+      color: var(--title-ink);
+      padding: calc(6px + env(safe-area-inset-top)) 10px 6px;
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 8px;
+      border-bottom: 1px solid var(--win-border);
+    }
+
+    .header-title {
+      text-align: center;
+      font-size: 0.96rem;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .action-button {
+      appearance: none;
+      border: 1px solid var(--hairline);
+      border-radius: 0;
+      background: var(--btn-bg);
+      color: var(--ink);
+      font: inherit;
+      font-size: 0.84rem;
+      font-weight: 700;
+      min-height: 34px;
+      padding: 4px 10px;
+      cursor: pointer;
+      touch-action: manipulation;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+    }
+
+    .action-button:hover:not(:disabled) {
+      background: var(--btn-hover);
+    }
+
+    .action-button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .action-button.is-active {
+      background: var(--select-bg);
+      border-color: var(--select-bg);
+      color: var(--select-ink);
+    }
+
+    .map-toolbar {
+      background: var(--win-bg);
+      border-bottom: 1px solid var(--win-border);
+      padding: 8px 10px;
+      display: grid;
+      gap: 6px;
+      position: relative;
+      z-index: 500;
+    }
+
+    .filter-scroll {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+
+    .filter-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    .taxi-pill {
+      gap: 5px;
+      padding: 4px 9px;
+      min-height: 32px;
+      font-size: 0.8rem;
+      flex: none;
+    }
+
+    .taxi-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex: none;
+    }
+
+    .taxi-dot.is-red { background: var(--taxi-red); }
+    .taxi-dot.is-green { background: var(--taxi-green); }
+    .taxi-dot.is-blue { background: var(--taxi-blue); }
+
+    .search-wrap {
+      position: relative;
+    }
+
+    .map-search-input {
+      width: 100%;
+      min-height: 36px;
+      padding: 0 10px;
+      border: 1px solid var(--hairline);
+      border-radius: 0;
+      background: var(--well-bg);
+      color: var(--ink);
+      font: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .map-search-input::placeholder {
+      color: var(--muted);
+      font-weight: 400;
+    }
+
+    .map-search-results {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: calc(100% + 2px);
+      background: var(--well-bg);
+      border: 1px solid var(--win-border);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+      max-height: 260px;
+      overflow-y: auto;
+      z-index: 650;
+    }
+
+    .map-search-item {
+      appearance: none;
+      width: 100%;
+      text-align: left;
+      border: 0;
+      border-bottom: 1px solid var(--row-divider);
+      background: transparent;
+      color: var(--ink);
+      padding: 8px 10px;
+      font: inherit;
+      cursor: pointer;
+      display: grid;
+      gap: 2px;
+    }
+
+    .map-search-item:last-child {
+      border-bottom: 0;
+    }
+
+    .map-search-item:hover {
+      background: var(--row-hover);
+    }
+
+    .map-stage {
+      position: relative;
+      min-height: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    #map {
+      width: 100%;
+      height: 100%;
+      background: var(--page-bg);
+    }
+
+    .map-status-pill {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 480;
+      background: var(--well-bg);
+      color: var(--ink);
+      border: 1px solid var(--win-border);
+      padding: 5px 12px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+      max-width: calc(100% - 24px);
+      text-align: center;
+    }
+
+    .legend-wrap {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      z-index: 460;
+      display: grid;
+      justify-items: end;
+      gap: 4px;
+    }
+
+    .legend-panel {
+      background: var(--well-bg);
+      border: 1px solid var(--win-border);
+      padding: 7px 10px;
+      font-size: 0.74rem;
+      display: grid;
+      gap: 5px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .leg-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
+      display: inline-block;
+    }
+
+    .leg-dot.red { background: #cc1b1b; }
+    .leg-dot.green { background: #0a8739; }
+    .leg-dot.blue { background: #0b58bd; }
+    .leg-dot.purple { background: #7c2ae8; }
+    .leg-dot.both { background: linear-gradient(90deg, #cc1b1b 50%, #0a8739 50%); }
+
+    .leg-dead {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 16px;
+      border-radius: 3px;
+      background: #232730;
+      border: 1.5px solid #f59e0b;
+      color: #fef3c7;
+      font-size: 10px;
+      font-weight: 800;
+    }
+
+    .map-error-box {
+      position: absolute;
+      inset: 20px;
+      z-index: 600;
+      background: var(--well-bg);
+      color: var(--ink);
+      border: 2px solid var(--taxi-red);
+      padding: 16px;
+      max-width: 460px;
+      height: fit-content;
+      margin: auto;
+      font-size: 0.9rem;
+      line-height: 1.5;
+    }
+
+    /* Pins */
+    .pub-pin {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      box-sizing: border-box;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+    }
+
+    .pub-pin.is-simple {
+      width: 15px;
+      height: 15px;
+      border: 2px solid #ffffff;
+    }
+
+    .pub-pin.is-both {
+      width: 17px;
+      height: 17px;
+      border: 2px solid #ffffff;
+      background: linear-gradient(90deg, #cc1b1b 50%, #0a8739 50%);
+    }
+
+    .pub-pin.is-dead {
+      width: 24px;
+      height: 24px;
+      border-radius: 5px;
+      background: #232730;
+      border: 2px solid #f59e0b;
+      color: #fef3c7;
+      font-size: 11px;
+      font-weight: 900;
+    }
+
+    .pub-pin.is-dead-red {
+      width: 28px;
+      height: 20px;
+      border-radius: 4px;
+      background: #2b1316;
+      border: 2px solid #ef4444;
+      color: #fecaca;
+      font-size: 10px;
+      font-weight: 900;
+    }
+
+    .pub-pin.is-dead-green {
+      width: 28px;
+      height: 20px;
+      border-radius: 4px;
+      background: #0d2619;
+      border: 2px solid #22c55e;
+      color: #bbf7d0;
+      font-size: 10px;
+      font-weight: 900;
+    }
+
+    .pub-pin.is-selected {
+      outline: 3px solid #f59e0b;
+      outline-offset: 2px;
+      transform: scale(1.2);
+    }
+
+    .pub-user-pin {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #2563eb;
+      border: 3px solid #ffffff;
+      box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.3);
+    }
+
+    /* Bottom Navigation Sheet */
+    .nav-sheet {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 620;
+      background: var(--win-bg);
+      border-top: 2px solid var(--win-border);
+      box-shadow: var(--sheet-shadow);
+      padding: 12px 12px calc(12px + env(safe-area-inset-bottom));
+      display: grid;
+      gap: 8px;
+      max-width: 560px;
+      margin: 0 auto;
+    }
+
+    .sheet-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .sheet-title-wrap {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .sheet-title {
+      margin: 0;
+      font-size: 1.02rem;
+      font-weight: 800;
+      line-height: 1.3;
+    }
+
+    .stand-mark {
+      display: inline-block;
+      font-size: 0.74rem;
+      font-weight: 700;
+      line-height: 1.25;
+      white-space: nowrap;
+    }
+
+    .stand-mark.is-cross,
+    .stand-mark.is-urban_cross {
+      padding: 2px 7px;
+      border-left: 6px solid var(--taxi-cross);
+      background: var(--taxi-cross-bg);
+      color: var(--taxi-cross-ink);
+    }
+
+    .stand-mark.is-both {
+      padding: 2px 7px 2px 12px;
+      border-left: 6px solid var(--taxi-red);
+      box-shadow: inset 6px 0 0 var(--taxi-green);
+      background: var(--taxi-both-bg);
+      color: var(--ink);
+    }
+
+    .stand-mark.is-dead {
+      padding: 1px 6px;
+      border-left: 6px solid var(--taxi-dead);
+      border-top: 1px dashed var(--taxi-dead);
+      border-right: 1px dashed var(--taxi-dead);
+      border-bottom: 1px dashed var(--taxi-dead);
+      background: var(--taxi-dead-bg);
+      color: var(--taxi-dead-ink);
+    }
+
+    .stand-mark.is-dead-red {
+      border-color: var(--taxi-red);
+      border-left-color: var(--taxi-red);
+      background: rgba(204, 27, 27, 0.12);
+      color: var(--taxi-red);
+    }
+
+    .stand-mark.is-dead-green {
+      border-color: var(--taxi-green);
+      border-left-color: var(--taxi-green);
+      background: rgba(10, 135, 57, 0.12);
+      color: var(--taxi-green);
+    }
+
+    html.theme-dark .stand-mark.is-dead-red {
+      background: rgba(255, 82, 82, 0.2);
+      color: #ffb4b4;
+    }
+
+    html.theme-dark .stand-mark.is-dead-green {
+      background: rgba(31, 232, 109, 0.2);
+      color: #a8ffca;
+    }
+
+    .sheet-meta,
+    .sheet-note,
+    .sheet-aliases {
+      font-size: 0.82rem;
+      line-height: 1.35;
+      color: var(--ink);
+    }
+
+    .sheet-meta {
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .sheet-aliases {
+      color: var(--muted);
+      font-size: 0.76rem;
+    }
+
+    .map-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .maps-button {
+      display: grid;
+      place-items: center;
+      min-height: 60px;
+      padding: 4px;
+      background: var(--tile-ready);
+    }
+
+    .map-icon {
+      display: block;
+      width: 44px;
+      height: 44px;
+      object-fit: contain;
+    }
+
+    .video-link {
+      width: 100%;
+      min-height: 40px;
+      padding: 8px 12px;
+      background: var(--select-bg);
+      border-color: var(--select-bg);
+      color: var(--select-ink);
+      font-size: 0.9rem;
+    }
+
+    @media (min-width: 680px) {
+      .nav-sheet {
+        bottom: 14px;
+        left: 14px;
+        right: auto;
+        width: 390px;
+        border: 1px solid var(--win-border);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="map-shell">
+    <header class="map-header">
+      <a id="map-back-link" class="action-button" href="./index.html">← 返回</a>
+      <span class="header-title">的士站地圖</span>
+      <button id="map-locate-btn" class="action-button" type="button">定位</button>
+    </header>
+
+    <div class="map-toolbar">
+      <div class="filter-scroll" role="group" aria-label="篩選的士站">
+        <button class="action-button taxi-pill" type="button" data-map-color="all">全部</button>
+        <button class="action-button taxi-pill" type="button" data-map-color="red">
+          <span class="taxi-dot is-red" aria-hidden="true"></span><span>紅的</span>
+        </button>
+        <button class="action-button taxi-pill" type="button" data-map-color="green">
+          <span class="taxi-dot is-green" aria-hidden="true"></span><span>綠的</span>
+        </button>
+        <button class="action-button taxi-pill" type="button" data-map-color="blue">
+          <span class="taxi-dot is-blue" aria-hidden="true"></span><span>藍的</span>
+        </button>
+        <button id="map-cross-btn" class="action-button taxi-pill" type="button" aria-pressed="false">只看過海</button>
+        <button id="map-hide-dead-btn" class="action-button taxi-pill" type="button" aria-pressed="false">隱藏死站</button>
+      </div>
+
+      <div class="search-wrap">
+        <label class="sr-only" for="map-search-input" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);">搜尋的士站、別名或地區</label>
+        <input id="map-search-input" class="map-search-input" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="40" placeholder="搜尋站名、別名、街名或地區">
+        <div id="map-search-results" class="map-search-results" hidden></div>
+      </div>
+    </div>
+
+    <div class="map-stage">
+      <div id="map"></div>
+      <div id="map-status-pill" class="map-status-pill" hidden></div>
+      <div id="map-error" class="map-error-box" hidden></div>
+
+      <div class="legend-wrap">
+        <button id="legend-toggle-btn" class="action-button" type="button" aria-expanded="false">圖例</button>
+        <div id="legend-panel" class="legend-panel" hidden>
+          <span class="legend-item"><span class="leg-dot red"></span>紅的</span>
+          <span class="legend-item"><span class="leg-dot green"></span>綠的</span>
+          <span class="legend-item"><span class="leg-dot blue"></span>藍的</span>
+          <span class="legend-item"><span class="leg-dot both"></span>紅+綠</span>
+          <span class="legend-item"><span class="leg-dot purple"></span>過海</span>
+          <span class="legend-item"><span class="leg-dead">死</span>死站</span>
+        </div>
+      </div>
+
+      <section id="nav-sheet" class="nav-sheet" aria-label="已選取的士站導航" hidden>
+        <div class="sheet-head">
+          <div class="sheet-title-wrap">
+            <h2 id="sheet-title" class="sheet-title"></h2>
+            <span id="sheet-badges" style="display:inline-flex;gap:5px;flex-wrap:wrap;"></span>
+          </div>
+          <button id="sheet-close-btn" class="action-button" type="button" aria-label="關閉">×</button>
+        </div>
+
+        <div id="sheet-meta" class="sheet-meta"></div>
+        <div id="sheet-note" class="sheet-note" hidden></div>
+        <div id="sheet-aliases" class="sheet-aliases" hidden></div>
+
+        <div class="map-row">
+          <button id="map-waze-btn" class="action-button maps-button" type="button" aria-label="使用 Waze 導航" disabled>
+            <img class="map-icon" src="./icon/Waze.png" width="44" height="44" alt="" aria-hidden="true">
+          </button>
+          <button id="map-google-btn" class="action-button maps-button" type="button" aria-label="使用 Google 地圖導航" disabled>
+            <img class="map-icon" src="./icon/GoogleMaps.png" width="44" height="44" alt="" aria-hidden="true">
+          </button>
+          <button id="map-amap-btn" class="action-button maps-button" type="button" aria-label="使用高德地圖導航" disabled>
+            <img class="map-icon" src="./icon/AMP.png" width="44" height="44" alt="" aria-hidden="true">
+          </button>
+        </div>
+
+        <a id="map-video-link" class="action-button video-link" target="_blank" rel="noopener noreferrer" hidden>綠的指定路線教學影片</a>
+      </section>
+    </div>
+  </div>
+
+  <script src="./custom-places.js"></script>
+  <script src="./taxi-stands.js"></script>
+  <script src="./stand-marks.js"></script>
+  <script src="./map.js"></script>
+</body>
+</html>

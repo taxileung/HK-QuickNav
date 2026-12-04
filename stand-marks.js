@@ -1,6 +1,5 @@
-// Manual taxi stand marks keyed by CSDI OBJECTID.
-// Format: { [id]: { status: "normal" | "dead" | "missing", note?: "short text" } }
-// status: "normal" (正常站顯示備註) | "dead" (顯示「死站」標記) | "missing" (於網站隱藏)
+// Manual taxi stand marks keyed by CSDI OBJECTID (plus custom stands >= 10001).
+// status: "normal" | "dead" | "dead_red" | "dead_green" | "missing"
 const STAND_MARKS = {
   44: { status: "dead" }, // 太祥街介乎筲箕灣道與康祥街
   113: { status: "dead" }, // 佳廉道
@@ -9,26 +8,27 @@ const STAND_MARKS = {
   164: { status: "dead" }, // 荔灣道（美孚港鐵站）
   227: { status: "dead" }, // 青衣西北交匯處
   283: { status: "dead", note: "邊境禁區！持有禁區紙方可進入！！！" }, // 沙頭角巴士站
-  292: { status: "normal", note: "即西貢麥當勞/日本城/星巴克" }, // 親民街
-  293: { status: "dead", note: "冇可能有客" }, // 昭信路新寶城外
-  295: { status: "dead" }, // 翠嶺路
+  285: { status: "missing", note: "綠的站已搬遷，紅的站已移除" }, // 公共運輸交匯處上水港鐵站外
+  292: { status: "normal", aliases: ["西貢麥當勞","西貢日本城","西貢星巴克"] }, // 親民街
+  293: { status: "dead", note: "杳無人煙" }, // 昭信路新寶城外
+  295: { status: "dead", note: "杳無人煙" }, // 翠嶺路
   298: { status: "dead" }, // 灰窰里
   299: { status: "dead" }, // 灰窰里
-  300: { status: "normal", note: "即西貢碼頭" }, // 福民路的北面路旁行車線
-  301: { status: "normal", note: "即西貢碼頭" }, // 福民路的南面路旁行車線
-  302: { status: "dead", note: "冇可能有客" }, // 坑口道
+  300: { status: "normal", aliases: ["西貢碼頭"] }, // 福民路的北面路旁行車線
+  301: { status: "normal", aliases: ["西貢碼頭"] }, // 福民路的南面路旁行車線
+  302: { status: "dead", note: "杳無人煙" }, // 坑口道
   303: { status: "dead" }, // 厚德邨
   304: { status: "normal", note: "涼亭及公廁旁" }, // 萬宜水庫東壩
-  305: { status: "normal", note: "建議綠的落返坑口站或西貢" }, // 香港科技大學 (北)
-  306: { status: "normal", note: "建議綠的落返坑口站或西貢" }, // 香港科技大學 (南)
+  309: { status: "dead" }, // 將軍澳康城站公共運輸交匯處
   311: { status: "missing" }, // 安寧花園
   312: { status: "dead" }, // 白沙灣
   313: { status: "normal", note: "半死站" }, // 寶琳公共運輸交匯處
-  314: { status: "dead", note: "冇可能有客" }, // 西貢北公共運輸交匯處
-  315: { status: "dead", note: "冇可能有客" }, // 西貢北公共運輸交匯處
+  314: { status: "dead", note: "杳無人煙", aliases: ["西貢警署"] }, // 西貢北公共運輸交匯處
+  315: { status: "dead", note: "杳無人煙", aliases: ["西貢警署"] }, // 西貢北公共運輸交匯處
   317: { status: "dead" }, // 大網仔停車場
-  318: { status: "normal", note: "坑口地鐵綠的站（可上落客）" }, // 坑口站公共交通交匯處的最北落客處
+  318: { status: "normal", note: "可上落客", aliases: ["坑口地鐵綠的站"] }, // 坑口站公共交通交匯處的最北落客處
   319: { status: "normal", note: "可上落客" }, // 坑口站公共交通交匯處的最北落客處
+  322: { status: "normal", aliases: ["將軍澳中心"] }, // 唐德街近唐明苑
   323: { status: "dead" }, // 將軍澳工業中心
   325: { status: "dead" }, // 宜春街
   326: { status: "dead" }, // 毓雅里
@@ -37,9 +37,16 @@ const STAND_MARKS = {
   381: { status: "missing", note: "位置錯誤" }, // 富亨邨
   382: { status: "missing", note: "位置錯誤" }, // 富亨邨
   396: { status: "normal", note: "一田" }, // 安邦路
-  406: { status: "dead" }, // 大埔頭公共運輸交匯處
   424: { status: "normal", note: "即荃灣地鐵綠的站" }, // 西樓角路政府多層停車場
   482: { status: "missing", note: "已搬遷到新皇崗，資料待更新" }, // 落馬洲管制站
   483: { status: "missing", note: "已搬遷到新皇崗，資料待更新" }, // 落馬洲管制站
-  490: { status: "dead" }, // 荃錦公路雷公田村外
 };
+
+const CUSTOM_TAXI_STANDS = [
+  {"id":10001,"r":"N","d":"西貢","n":"將軍澳醫院急症室","t":"both","lat":22.317291,"lng":114.270061,"e":"Tseung Kwan O Hospital (A&E)"},
+  {"id":10002,"r":"N","d":"西貢","n":"將軍澳醫院正門","t":"urban","lat":22.317992,"lng":114.26952,"e":"Tseung Kwan O Hospital (Main Entrance)"},
+  {"id":10003,"r":"N","d":"西貢","n":"富寧花園","t":"urban","lat":22.319725,"lng":114.267357,"e":"Fu Ning Garden"},
+  {"id":10004,"r":"N","d":"西貢","n":"日出康城領都","t":"urban","lat":22.294762,"lng":114.272794},
+  {"id":10005,"r":"N","d":"西貢","n":"日出康城商場","t":"urban","lat":22.293648,"lng":114.270127},
+  {"id":10006,"r":"N","d":"西貢","n":"東港城","t":"urban","lat":22.315769,"lng":114.265863},
+];
