@@ -73,7 +73,7 @@
           <form id="search-form" class="search-form" role="search" aria-label="搜尋香港地點">
             <label class="sr-only" for="place-input">輸入地點</label>
             <div class="search-box">
-              <input id="place-input" class="place-input" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="60" placeholder="輸入地點">
+              <input id="place-input" class="place-input" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" maxlength="60" placeholder="輸入地點">
               <button id="search-button" class="action-button search-button" type="submit">搜尋</button>
             </div>
             <p id="search-status" class="search-status" aria-live="polite" hidden></p>
@@ -121,14 +121,14 @@
             <span class="sr-only">Waze</span>
           </button>
 
-          <button id="google-button" class="action-button maps-button google-button" type="button" aria-label="使用 Google 地圖導航" disabled>
-            <img class="map-icon" src="./icon/GoogleMaps.png" width="54" height="54" alt="" aria-hidden="true">
-            <span class="sr-only">Google 地圖</span>
-          </button>
-
           <button id="streetview-button" class="action-button maps-button streetview-button" type="button" aria-label="開啟 Google 街景" disabled>
             <img class="map-icon" src="./icon/Street_View_logo.png" width="54" height="54" alt="" aria-hidden="true">
             <span class="sr-only">Google 街景</span>
+          </button>
+
+          <button id="google-button" class="action-button maps-button google-button" type="button" aria-label="使用 Google 地圖導航" disabled>
+            <img class="map-icon" src="./icon/GoogleMaps.png" width="54" height="54" alt="" aria-hidden="true">
+            <span class="sr-only">Google 地圖</span>
           </button>
 
           <button id="amap-button" class="action-button maps-button amap-button" type="button" aria-label="使用高德地圖導航" disabled>

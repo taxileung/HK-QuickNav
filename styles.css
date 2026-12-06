@@ -309,6 +309,22 @@ body.theme-dark {
   font-weight: 500;
 }
 
+.place-input::-webkit-search-decoration,
+.place-input::-webkit-search-cancel-button,
+.place-input::-webkit-search-results-button,
+.place-input::-webkit-search-results-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+  display: none;
+}
+
+.place-input::-ms-clear,
+.place-input::-ms-reveal {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
 .search-button {
   min-width: 76px;
   min-height: 50px;
