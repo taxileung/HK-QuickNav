@@ -5,6 +5,7 @@ const STAND_MARKS = {
   113: { status: "dead" }, // 佳廉道
   118: { status: "dead", note: "請沿指定路綫進入" }, // 利安道順利邨利溢樓外
   121: { status: "dead" }, // 創業街北面路旁行車線美亞工業大廈外
+  130: { status: "missing" }, // 觀塘茜發道西行近其與麗港南街交界處
   164: { status: "dead" }, // 荔灣道（美孚港鐵站）
   227: { status: "dead" }, // 青衣西北交匯處
   283: { status: "dead", note: "邊境禁區！持有禁區紙方可進入！！！" }, // 沙頭角巴士站

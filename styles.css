@@ -799,15 +799,15 @@ body.theme-dark .stand-eta:not(.is-straight) {
 /* ==================== Navigation Buttons & Video Link ==================== */
 .map-row {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
 }
 
 .maps-button {
   display: grid;
   place-items: center;
   min-height: 82px;
-  padding: 11px;
+  padding: 9px;
   background: var(--tile-idle);
 }
 

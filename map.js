@@ -18,6 +18,7 @@
   const sheetAliases = document.querySelector("#sheet-aliases");
   const wazeBtn = document.querySelector("#map-waze-btn");
   const googleBtn = document.querySelector("#map-google-btn");
+  const streetviewBtn = document.querySelector("#map-streetview-btn");
   const amapBtn = document.querySelector("#map-amap-btn");
   const videoLink = document.querySelector("#map-video-link");
 
@@ -486,6 +487,7 @@
       navSheet.hidden = true;
       wazeBtn.disabled = true;
       googleBtn.disabled = true;
+      if (streetviewBtn) streetviewBtn.disabled = true;
       amapBtn.disabled = true;
       videoLink.hidden = true;
       return;
@@ -545,6 +547,7 @@
 
     wazeBtn.disabled = false;
     googleBtn.disabled = false;
+    if (streetviewBtn) streetviewBtn.disabled = false;
     amapBtn.disabled = false;
 
     if (stand.videoUrl) {
@@ -716,6 +719,16 @@
       return;
     }
 
+    if (provider === "streetview") {
+      const url = `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${encodeURIComponent(latText)},${encodeURIComponent(lngText)}`;
+      if (isDesktop) {
+        openInNewTab(url);
+      } else {
+        window.location.href = url;
+      }
+      return;
+    }
+
     if (provider === "amap") {
       const dest = `${lngText},${latText},${stand.name || "目的地"}`;
       const fallbackUrl = `https://uri.amap.com/navigation?to=${encodeURIComponent(dest)}&mode=car&policy=0&coordinate=wgs84&src=HKQuickNav`;
@@ -842,6 +855,7 @@
 
   wazeBtn?.addEventListener("click", () => launchNavigation("waze"));
   googleBtn?.addEventListener("click", () => launchNavigation("google"));
+  streetviewBtn?.addEventListener("click", () => launchNavigation("streetview"));
   amapBtn?.addEventListener("click", () => launchNavigation("amap"));
 
   if (legendToggleBtn && legendPanel) {

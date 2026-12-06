@@ -4,6 +4,7 @@ const searchButton = document.querySelector("#search-button");
 const searchStatus = document.querySelector("#search-status");
 const searchResults = document.querySelector("#search-results");
 const googleButton = document.querySelector("#google-button");
+const streetviewButton = document.querySelector("#streetview-button");
 const amapButton = document.querySelector("#amap-button");
 const wazeButton = document.querySelector("#waze-button");
 const videoLink = document.querySelector("#video-link");
@@ -175,6 +176,14 @@ googleButton.addEventListener("click", () => {
   }
 
   openGoogleMapsNavigation(readyDestination);
+});
+
+streetviewButton?.addEventListener("click", () => {
+  if (!readyDestination) {
+    return;
+  }
+
+  openGoogleStreetView(readyDestination);
 });
 
 amapButton.addEventListener("click", () => {
@@ -1016,6 +1025,10 @@ function buildGoogleMapsDirectionUrl(latitudeText, longitudeText) {
   return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${latitudeText},${longitudeText}`)}&travelmode=driving`;
 }
 
+function buildGoogleStreetViewUrl(latitudeText, longitudeText) {
+  return `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${encodeURIComponent(latitudeText)},${encodeURIComponent(longitudeText)}`;
+}
+
 function buildAmapWebUrl(latitudeText, longitudeText, name) {
   const destination = `${longitudeText},${latitudeText},${name || "目的地"}`;
   return `https://uri.amap.com/navigation?to=${encodeURIComponent(destination)}&mode=car&policy=0&coordinate=wgs84&src=HKQuickNav`;
@@ -1055,6 +1068,15 @@ function openAmapNavigation(destination) {
 
 function openInNewTab(url) {
   window.open(url, "_blank", "noopener,noreferrer");
+}
+
+function openGoogleStreetView(destination) {
+  const url = buildGoogleStreetViewUrl(destination.latitudeText, destination.longitudeText);
+  if (isDesktop) {
+    openInNewTab(url);
+    return;
+  }
+  window.location.href = url;
 }
 
 function openWazeNavigation(destination) {
@@ -1250,6 +1272,7 @@ function setReadyDestination(destination, announcement) {
     name: destination.name || "目的地",
   };
   googleButton.disabled = false;
+  if (streetviewButton) streetviewButton.disabled = false;
   amapButton.disabled = false;
   wazeButton.disabled = false;
   updateVideoLink(destination.videoUrl);
@@ -1259,6 +1282,7 @@ function setReadyDestination(destination, announcement) {
 function resetState() {
   readyDestination = null;
   googleButton.disabled = true;
+  if (streetviewButton) streetviewButton.disabled = true;
   amapButton.disabled = true;
   wazeButton.disabled = true;
   updateVideoLink("");
