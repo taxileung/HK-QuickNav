@@ -619,7 +619,8 @@
 
       const title = document.createElement("div");
       title.style.fontWeight = "700";
-      title.style.fontSize = "0.88rem";
+      title.style.fontSize = "0.96rem";
+      title.style.lineHeight = "1.35";
       title.textContent = stand.name;
 
       let aliasEl = null;
@@ -639,7 +640,7 @@
         subParts.push(formatDistance(haversineMeters(userLocation.lat, userLocation.lng, stand.lat, stand.lng)));
       }
       const sub = document.createElement("div");
-      sub.style.fontSize = "0.75rem";
+      sub.style.fontSize = "0.82rem";
       sub.style.color = "var(--muted)";
       sub.textContent = subParts.join(" · ");
 

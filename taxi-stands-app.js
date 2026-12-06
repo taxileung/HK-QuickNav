@@ -1497,11 +1497,13 @@
             const minsText = etaEntry.etaMinutes === 0
               ? (Number.isFinite(etaEntry.distM) && etaEntry.distM < 300 ? "<1" : "1")
               : String(etaEntry.etaMinutes);
-            etaSpan.textContent = minsText;
+            const numSpan = document.createElement("span");
+            numSpan.className = "stand-eta-num";
+            numSpan.textContent = minsText;
             const unitSpan = document.createElement("span");
             unitSpan.className = "stand-eta-unit";
             unitSpan.textContent = "分鐘";
-            etaSpan.append(unitSpan);
+            etaSpan.append(numSpan, unitSpan);
             ariaParts.push(`${minsText} 分鐘`);
           } else {
             const hours = Math.floor(etaEntry.etaMinutes / 60);

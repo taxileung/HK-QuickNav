@@ -167,9 +167,9 @@ body.theme-dark {
 
 .app-title,
 .win95-title {
-  font-size: 0.92rem;
+  font-size: 0.98rem;
   font-weight: 700;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.04em;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -242,7 +242,7 @@ body.theme-dark {
   padding: 6px 8px;
   background: transparent;
   color: var(--muted);
-  font-size: 0.94rem;
+  font-size: 0.98rem;
   font-weight: 600;
 }
 
@@ -264,7 +264,7 @@ body.theme-dark {
   padding: 6px 11px;
   background: var(--btn-bg);
   color: var(--ink);
-  font-size: 0.88rem;
+  font-size: 0.92rem;
   font-weight: 700;
   text-decoration: none;
   white-space: nowrap;
@@ -306,7 +306,7 @@ body.theme-dark {
 
 .place-input::placeholder {
   color: var(--muted);
-  font-weight: 400;
+  font-weight: 500;
 }
 
 .search-button {
@@ -333,9 +333,9 @@ body.theme-dark {
   border: 1px solid var(--hairline);
   background: var(--btn-bg);
   color: var(--muted);
-  font-size: 0.88rem;
+  font-size: 0.92rem;
   font-weight: 600;
-  line-height: 1.35;
+  line-height: 1.42;
   text-align: left;
 }
 
@@ -406,36 +406,37 @@ body.theme-dark {
 
 .result-name {
   display: block;
-  font-size: 1rem;
+  font-size: 1.08rem;
   font-weight: 700;
-  line-height: 1.28;
+  line-height: 1.36;
+  letter-spacing: 0.015em;
 }
 
 .result-source {
   display: block;
   margin-top: 2px;
   color: inherit;
-  font-size: 0.8rem;
-  font-weight: 400;
-  line-height: 1.3;
+  font-size: 0.85rem;
+  font-weight: 500;
+  line-height: 1.36;
 }
 
 .result-name-en {
   display: block;
   margin-top: 2px;
   color: var(--muted);
-  font-size: 0.82rem;
+  font-size: 0.87rem;
   font-weight: 500;
-  line-height: 1.25;
+  line-height: 1.32;
 }
 
 .result-address {
   display: block;
   margin-top: 3px;
   color: var(--muted);
-  font-size: 0.79rem;
-  font-weight: 400;
-  line-height: 1.3;
+  font-size: 0.84rem;
+  font-weight: 500;
+  line-height: 1.38;
 }
 
 /* ==================== Taxi Stands Tab (Layout B) ==================== */
@@ -458,7 +459,7 @@ body.theme-dark {
   padding: 6px;
   background: transparent;
   color: var(--ink);
-  font-size: 0.94rem;
+  font-size: 0.98rem;
   font-weight: 600;
   display: inline-flex;
   align-items: center;
@@ -512,7 +513,7 @@ body.theme-dark .taxi-color-button.is-active {
   padding: 6px 12px;
   background: var(--btn-bg);
   color: var(--ink);
-  font-size: 0.9rem;
+  font-size: 0.95rem;
   font-weight: 700;
 }
 
@@ -531,7 +532,7 @@ body.theme-dark .taxi-color-button.is-active {
   padding: 6px 12px;
   background: var(--btn-bg);
   color: var(--ink);
-  font-size: 0.9rem;
+  font-size: 0.95rem;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -551,22 +552,22 @@ body.theme-dark .taxi-color-button.is-active {
   border-radius: 0;
   background: var(--well-bg);
   color: var(--ink);
-  font-size: 0.94rem;
+  font-size: 1rem;
   font-weight: 600;
 }
 
 .stands-query-input::placeholder {
   color: var(--muted);
-  font-weight: 400;
+  font-weight: 500;
 }
 
 .quiet-notice {
   margin: 0;
   padding: 0 2px;
   color: var(--body-muted);
-  font-size: 0.8rem;
+  font-size: 0.86rem;
   font-weight: 600;
-  line-height: 1.35;
+  line-height: 1.42;
 }
 
 .quiet-notice.is-error {
@@ -584,7 +585,7 @@ body.theme-dark .taxi-color-button.is-active {
   border: 0;
   border-bottom: 1px solid var(--row-divider);
   border-radius: 0;
-  padding: 11px 13px;
+  padding: 12px 13px;
   background: transparent;
   color: var(--ink);
   text-align: left;
@@ -615,7 +616,7 @@ body.theme-dark .taxi-color-button.is-active {
 .stand-left {
   min-width: 0;
   display: grid;
-  gap: 3px;
+  gap: 4px;
 }
 
 .stand-title-line {
@@ -626,16 +627,17 @@ body.theme-dark .taxi-color-button.is-active {
 }
 
 .stand-name {
-  font-size: 0.98rem;
+  font-size: 1.06rem;
   font-weight: 700;
-  line-height: 1.3;
+  line-height: 1.36;
+  letter-spacing: 0.015em;
 }
 
 .stand-mark {
   display: inline-block;
-  font-size: 0.74rem;
+  font-size: 0.78rem;
   font-weight: 700;
-  line-height: 1.25;
+  line-height: 1.3;
   white-space: nowrap;
 }
 
@@ -663,7 +665,7 @@ body.theme-dark .taxi-color-button.is-active {
   border-bottom: 1px dashed var(--taxi-dead);
   background: var(--taxi-dead-bg);
   color: var(--taxi-dead-ink);
-  font-size: 0.73rem;
+  font-size: 0.77rem;
 }
 
 .stand-mark.is-dead-red {
@@ -721,32 +723,45 @@ body.theme-dark .stand-mark.is-dead-green {
 }
 
 .stand-aliases {
-  font-size: 0.82rem;
+  font-size: 0.88rem;
   font-weight: 600;
   color: var(--body-muted);
-  line-height: 1.3;
+  line-height: 1.36;
 }
 
 .stand-sub {
-  font-size: 0.78rem;
+  font-size: 0.84rem;
   font-weight: 500;
   color: var(--muted);
-  line-height: 1.25;
-  font-variant-numeric: tabular-nums;
+  line-height: 1.34;
+  font-variant-numeric: lining-nums tabular-nums;
+  font-feature-settings: "lnum" 1, "tnum" 1;
 }
 
 .stand-right {
   flex: none;
+  min-width: 4.2rem;
   text-align: right;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums tabular-nums;
+  font-feature-settings: "lnum" 1, "tnum" 1;
   white-space: nowrap;
 }
 
 .stand-eta {
-  display: block;
-  font-size: 1rem;
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 3px;
+  font-size: 1.2rem;
   font-weight: 700;
-  line-height: 1.2;
+  line-height: 1.1;
+  font-variant-numeric: lining-nums tabular-nums;
+  font-feature-settings: "lnum" 1, "tnum" 1;
+}
+
+.stand-eta-num {
+  display: inline-block;
+  line-height: 1;
 }
 
 html.theme-dark .stand-eta:not(.is-straight),
@@ -755,15 +770,17 @@ body.theme-dark .stand-eta:not(.is-straight) {
 }
 
 .stand-eta.is-straight {
-  font-size: 0.9rem;
+  font-size: 0.94rem;
   font-weight: 600;
   color: var(--muted);
 }
 
 .stand-eta-unit {
-  font-size: 0.74rem;
+  display: inline-block;
+  font-size: 0.78rem;
   font-weight: 600;
-  margin-left: 2px;
+  line-height: 1;
+  transform: translateY(-0.07em);
   color: var(--muted);
 }
 
@@ -785,7 +802,7 @@ body.theme-dark .stand-eta:not(.is-straight) {
   margin: 0;
   padding: 20px 12px;
   color: var(--muted);
-  font-size: 0.9rem;
+  font-size: 0.95rem;
   font-weight: 600;
   text-align: center;
 }
@@ -798,7 +815,7 @@ body.theme-dark .stand-eta:not(.is-straight) {
   padding: 7px 12px;
   background: transparent;
   color: var(--muted);
-  font-size: 0.84rem;
+  font-size: 0.9rem;
   font-weight: 700;
   text-align: center;
 }
@@ -854,9 +871,9 @@ body.theme-dark .stand-eta:not(.is-straight) {
   padding: 8px 14px;
   background: var(--btn-bg);
   color: var(--ink);
-  font-size: 0.92rem;
+  font-size: 0.96rem;
   font-weight: 700;
-  line-height: 1.25;
+  line-height: 1.3;
   text-decoration: none;
 }
 
