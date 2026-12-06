@@ -50,7 +50,8 @@ html {
 }
 
 body {
-  font-family: "IBM Plex Mono", -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang HK", "PingFang TC", "Noto Sans HK", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  font-family: "Chiron Sung HK", "Songti HK", "Songti TC", "PMingLiU", "MingLiU", serif;
+  font-weight: 500;
   background: var(--page-bg);
   color: var(--ink);
 }
