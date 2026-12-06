@@ -1439,6 +1439,14 @@
 
       left.append(titleLine);
 
+      if (Array.isArray(stand.aliases) && stand.aliases.length) {
+        const aliasSpan = document.createElement("span");
+        aliasSpan.className = "stand-aliases";
+        aliasSpan.textContent = `別名：${stand.aliases.join("、")}`;
+        left.append(aliasSpan);
+        ariaParts.push(aliasSpan.textContent);
+      }
+
       const hasTimedEta = Boolean(
         useEtaMode && userLocation && Number.isFinite(straightMeters) && etaEntry && !etaEntry.unavailable,
       );

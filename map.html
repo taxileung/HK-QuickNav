@@ -130,7 +130,7 @@
       overflow: hidden;
       background: var(--page-bg);
       color: var(--ink);
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang TC", "Noto Sans TC", sans-serif;
+      font-family: "Songti HK", "Songti TC", "PMingLiU", "MingLiU", "Noto Serif CJK HK", "Noto Serif HK", "Times New Roman", serif;
     }
 
     [hidden] {
@@ -297,6 +297,15 @@
 
     .map-search-item:hover {
       background: var(--row-hover);
+    }
+
+    .map-search-aliases {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--ink);
+      opacity: 0.86;
+      line-height: 1.28;
+      margin-top: 2px;
     }
 
     .map-stage {
@@ -582,8 +591,10 @@
     }
 
     .sheet-aliases {
-      color: var(--muted);
-      font-size: 0.76rem;
+      color: var(--ink);
+      opacity: 0.88;
+      font-size: 0.84rem;
+      font-weight: 600;
     }
 
     .map-row {
@@ -685,9 +696,9 @@
           <button id="sheet-close-btn" class="action-button" type="button" aria-label="關閉">×</button>
         </div>
 
+        <div id="sheet-aliases" class="sheet-aliases" hidden></div>
         <div id="sheet-meta" class="sheet-meta"></div>
         <div id="sheet-note" class="sheet-note" hidden></div>
-        <div id="sheet-aliases" class="sheet-aliases" hidden></div>
 
         <div class="map-row">
           <button id="map-waze-btn" class="action-button maps-button" type="button" aria-label="使用 Waze 導航" disabled>

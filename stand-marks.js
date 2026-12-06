@@ -37,6 +37,7 @@ const STAND_MARKS = {
   380: { status: "missing", note: "位置錯誤" }, // 全安路公共運輸交匯處
   381: { status: "missing", note: "位置錯誤" }, // 富亨邨
   382: { status: "missing", note: "位置錯誤" }, // 富亨邨
+  393: { status: "normal", aliases: ["翠屏的士站"] }, // 安祥路
   396: { status: "normal", note: "一田" }, // 安邦路
   424: { status: "normal", note: "即荃灣地鐵綠的站" }, // 西樓角路政府多層停車場
   482: { status: "missing", note: "已搬遷到新皇崗，資料待更新" }, // 落馬洲管制站

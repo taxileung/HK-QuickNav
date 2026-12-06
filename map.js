@@ -622,6 +622,13 @@
       title.style.fontSize = "0.88rem";
       title.textContent = stand.name;
 
+      let aliasEl = null;
+      if (Array.isArray(stand.aliases) && stand.aliases.length) {
+        aliasEl = document.createElement("div");
+        aliasEl.className = "map-search-aliases";
+        aliasEl.textContent = `別名：${stand.aliases.join("、")}`;
+      }
+
       const subParts = [];
       if (stand.crossRegionLabel) subParts.push(stand.crossRegionLabel);
       subParts.push(stand.district, stand.typeLabel);
@@ -636,7 +643,11 @@
       sub.style.color = "var(--muted)";
       sub.textContent = subParts.join(" · ");
 
-      btn.append(title, sub);
+      if (aliasEl) {
+        btn.append(title, aliasEl, sub);
+      } else {
+        btn.append(title, sub);
+      }
       btn.addEventListener("click", () => {
         searchResults.hidden = true;
         selectStandById(stand.id, true);
